@@ -7,16 +7,14 @@
 
     <!-- Filters -->
     <div class="browse-filters">
-      <button
-        v-for="opt in catFilters"
-        :key="opt.id"
-        class="filter-chip"
-        :class="{ 'filter-chip--active': selectedCat === opt.id }"
-        :style="selectedCat === opt.id ? { background: opt.color + '22', borderColor: opt.color, color: opt.color } : {}"
-        @click="selectedCat = opt.id"
-      >
-        {{ opt.emoji }} {{ opt.label }}
-      </button>
+      <!-- Category dropdown -->
+      <div class="filter-select-wrap">
+        <select v-model="selectedCat" class="filter-select">
+          <option v-for="opt in catFilters" :key="opt.id" :value="opt.id">
+            {{ opt.emoji }} {{ opt.label }}
+          </option>
+        </select>
+      </div>
 
       <div class="filter-sep" />
 
@@ -33,7 +31,7 @@
       <input
         v-model="search"
         class="browse-search"
-        placeholder="🔍 Search…"
+        placeholder="🔍 Search: 人, rén, or ren…"
       />
     </div>
 
@@ -106,6 +104,12 @@ const selectedMastery = ref('all')
 const search          = ref('')
 const selected        = ref(null)
 
+// Strip Unicode tone diacritics so plain ASCII matches toned pinyin
+// e.g. "ren" matches "rén", "shi" matches "shǐ"
+function normalizePinyin(str) {
+  return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+}
+
 const filtered = computed(() => {
   return RADICALS.filter(r => {
     if (selectedCat.value !== 'all' && r.category !== selectedCat.value) return false
@@ -114,8 +118,12 @@ const filtered = computed(() => {
     if (selectedMastery.value === 'learning'  && (m === 0 || m === 3)) return false
     if (selectedMastery.value === 'mastered'  && m < 3) return false
     if (search.value) {
-      const q = search.value.toLowerCase()
-      return r.glyph.includes(q) || r.pinyin.toLowerCase().includes(q) || r.meaning.toLowerCase().includes(q)
+      const q = normalizePinyin(search.value)
+      return (
+        r.glyph.includes(search.value) ||
+        normalizePinyin(r.pinyin).includes(q) ||
+        r.meaning.toLowerCase().includes(q)
+      )
     }
     return true
   })
@@ -136,6 +144,42 @@ function catColor(catId) { return CATEGORIES[catId]?.color ?? '#8b90a8' }
   flex-wrap: wrap;
   gap: $s2;
   align-items: center;
+}
+
+.filter-select-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+
+  &::after {
+    content: '▾';
+    position: absolute;
+    right: $s3;
+    pointer-events: none;
+    color: $text-secondary;
+    font-size: 12px;
+  }
+}
+
+.filter-select {
+  appearance: none;
+  -webkit-appearance: none;
+  background: $bg-card;
+  border: 1px solid $border;
+  border-radius: $r-md;
+  color: $text-primary;
+  font-family: $font-ui;
+  font-size: 14px;
+  font-weight: 500;
+  padding: $s2 $s7 $s2 $s4;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.15s;
+
+  &:hover  { border-color: $border-strong; }
+  &:focus  { border-color: $border-strong; }
+
+  option { background: $bg-surface; color: $text-primary; }
 }
 
 .filter-chip {
@@ -167,7 +211,7 @@ function catColor(catId) { return CATEGORIES[catId]?.color ?? '#8b90a8' }
   font-family: $font-ui;
   font-size: 13px;
   outline: none;
-  width: 180px;
+  width: 240px;
   transition: border-color 0.15s;
   &:focus { border-color: $border-strong; }
   &::placeholder { color: $text-muted; }
