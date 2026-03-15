@@ -1,0 +1,206 @@
+// ── TOKENS ────────────────────────────────────────────────────
+$bg-base:        #0d0f14;
+$bg-surface:     #151820;
+$bg-card:        #1c1f2a;
+$bg-card-hover:  #232739;
+$border:         rgba(255,255,255,0.08);
+$border-strong:  rgba(255,255,255,0.16);
+
+$text-primary:   #f0f2ff;
+$text-secondary: #8b90a8;
+$text-muted:     #555a70;
+
+// Category palette
+$human:      #f5a623;
+$nature:     #4caf7d;
+$structural: #5b8dee;
+$tools:      #e07b54;
+$abstract:   #a78bfa;
+
+// Feedback
+$success: #4ade80;
+$error:   #f87171;
+$warn:    #fbbf24;
+
+// Spacing scale
+$s1: 4px;  $s2: 8px;  $s3: 12px;  $s4: 16px;
+$s5: 20px; $s6: 24px; $s7: 32px;  $s8: 48px;
+
+// Radius
+$r-sm: 8px; $r-md: 14px; $r-lg: 20px; $r-xl: 28px;
+
+// Type
+$font-ui:    'Inter', system-ui, sans-serif;
+$font-glyph: 'Noto Serif SC', 'Noto Sans SC', serif;
+
+// ── MIXINS ────────────────────────────────────────────────────
+@mixin glass($alpha: 0.5) {
+  background: rgba(28, 31, 42, $alpha);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid $border;
+}
+
+@mixin card-hover {
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+    background: $bg-card-hover;
+  }
+}
+
+@mixin btn-base {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: $s2;
+  padding: $s3 $s5;
+  border-radius: $r-md;
+  border: none;
+  cursor: pointer;
+  font-family: $font-ui;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  transition: all 0.18s ease;
+  user-select: none;
+}
+
+@mixin cat-color($cat) {
+  @if $cat == human      { --cat-color: #{$human}; }
+  @if $cat == nature     { --cat-color: #{$nature}; }
+  @if $cat == structural { --cat-color: #{$structural}; }
+  @if $cat == tools      { --cat-color: #{$tools}; }
+  @if $cat == abstract   { --cat-color: #{$abstract}; }
+}
+
+// ── RESET & BASE ─────────────────────────────────────────────
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { font-size: 18px; scroll-behavior: smooth; }
+
+body {
+  font-family: $font-ui;
+  background: $bg-base;
+  color: $text-primary;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+#app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+// ── SCROLLBAR ─────────────────────────────────────────────────
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: $bg-base; }
+::-webkit-scrollbar-thumb { background: $border-strong; border-radius: 3px; }
+
+// ── UTILITY CLASSES ───────────────────────────────────────────
+.glyph {
+  font-family: $font-glyph;
+  line-height: 1;
+}
+
+.btn {
+  @include btn-base;
+  background: $bg-card;
+  color: $text-primary;
+  border: 1px solid $border;
+  &:hover { background: $bg-card-hover; border-color: $border-strong; }
+  &:active { transform: scale(0.97); }
+
+  &--primary {
+    background: $structural;
+    color: #fff;
+    border-color: transparent;
+    box-shadow: 0 4px 20px rgba($structural, 0.35);
+    &:hover { background: lighten($structural, 8%); box-shadow: 0 6px 28px rgba($structural, 0.45); }
+  }
+
+  &--ghost {
+    background: transparent;
+    border-color: $border;
+    color: $text-secondary;
+    &:hover { color: $text-primary; border-color: $border-strong; background: $bg-card; }
+  }
+
+  &--danger {
+    background: rgba($error, 0.15);
+    color: $error;
+    border-color: rgba($error, 0.3);
+    &:hover { background: rgba($error, 0.25); }
+  }
+
+  &--sm { padding: $s2 $s3; font-size: 12px; border-radius: $r-sm; }
+  &--lg { padding: $s4 $s7; font-size: 16px; border-radius: $r-md; }
+  &--icon { padding: $s2; border-radius: 50%; width: 36px; height: 36px; }
+}
+
+.card {
+  background: $bg-card;
+  border: 1px solid $border;
+  border-radius: $r-lg;
+  padding: $s6;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px $s3;
+  border-radius: 100px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+// Stars
+.stars {
+  display: flex;
+  gap: 3px;
+  .star {
+    font-size: 12px;
+    color: $text-muted;
+    transition: color 0.2s;
+    &.filled { color: $warn; }
+  }
+}
+
+// ── PAGE LAYOUT ───────────────────────────────────────────────
+.page {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: $s8 $s6 $s6;
+  max-width: 960px;
+  margin: 0 auto;
+  width: 100%;
+
+  @media (max-width: 600px) {
+    padding: $s6 $s4 $s4;
+  }
+}
+
+.page-header {
+  margin-bottom: $s7;
+  h1 {
+    font-size: clamp(22px, 4vw, 32px);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: $text-primary;
+  }
+  p {
+    margin-top: $s2;
+    color: $text-secondary;
+    font-size: 15px;
+  }
+}
+
+// ── ROUTER TRANSITION ─────────────────────────────────────────
+.fade-enter-active, .fade-leave-active { transition: opacity 0.2s ease; }
+.fade-enter-from, .fade-leave-to { opacity: 0; }
