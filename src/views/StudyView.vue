@@ -31,20 +31,24 @@
       <div class="flashcard" :class="{ flipped }">
         <!-- Front -->
         <div class="flashcard__face flashcard__front" :style="{ '--cat': cat.color }">
-          <div class="fc-glyph glyph">{{ card.glyph }}</div>
-          <div v-if="card.alt" class="fc-alt-corner glyph">{{ card.alt }}</div>
-          <p class="fc-hint">tap to reveal →</p>
+          <template v-if="cardReady">
+            <div class="fc-glyph glyph">{{ card.glyph }}</div>
+            <div v-if="card.alt" class="fc-alt-corner glyph">{{ card.alt }}</div>
+            <p class="fc-hint">tap to reveal →</p>
+          </template>
         </div>
         <!-- Back -->
         <div class="flashcard__face flashcard__back" :style="{ '--cat': cat.color }">
-          <div class="fc-glyph fc-glyph--sm glyph">{{ card.glyph }}</div>
-          <div v-if="card.alt" class="fc-alt-corner glyph">{{ card.alt }}</div>
-          <div class="fc-pinyin">{{ card.pinyin }}</div>
-          <div class="fc-meaning">{{ card.meaning }}</div>
-          <div class="fc-logic">" {{ card.logic }} "</div>
-          <div class="stars">
-            <span v-for="i in 3" :key="i" class="star" :class="{ filled: store.masteryOf(card.id) >= i }">★</span>
-          </div>
+          <template v-if="cardReady">
+            <div class="fc-glyph fc-glyph--sm glyph">{{ card.glyph }}</div>
+            <div v-if="card.alt" class="fc-alt-corner glyph">{{ card.alt }}</div>
+            <div class="fc-pinyin">{{ card.pinyin }}</div>
+            <div class="fc-meaning">{{ card.meaning }}</div>
+            <div class="fc-logic">" {{ card.logic }} "</div>
+            <div class="stars">
+              <span v-for="i in 3" :key="i" class="star" :class="{ filled: store.masteryOf(card.id) >= i }">★</span>
+            </div>
+          </template>
         </div>
       </div>
 
@@ -80,17 +84,38 @@ const flipped = ref(false)
 
 const card = computed(() => deck[idx.value])
 
-function flip() { flipped.value = !flipped.value }
+const transitioning = ref(false)
+const cardReady     = ref(true)
+
+function flip() {
+  if (transitioning.value) return
+  flipped.value = !flipped.value
+}
 
 function rate(rating) {
   store.rate(card.value.id, rating)
   store.updateStreak()
-  flipped.value = false
-  if (idx.value < deck.length - 1) idx.value++
-  else done.value = true
+  flipped.value    = false   // start flip-back
+  transitioning.value = true
+  cardReady.value  = false   // blank the content immediately
+
+  // At midpoint (~275ms) the card is edge-on: safe to swap content
+  setTimeout(() => {
+    if (idx.value < deck.length - 1) idx.value++
+    else { done.value = true; transitioning.value = false; return }
+  }, 275)
+
+  // After full flip-back: reveal new card content
+  setTimeout(() => {
+    cardReady.value     = true
+    transitioning.value = false
+  }, 560)
 }
 
-function restart() { idx.value = 0; done.value = false; flipped.value = false }
+function restart() {
+  idx.value = 0; done.value = false
+  flipped.value = false; transitioning.value = false; cardReady.value = true
+}
 </script>
 
 <style lang="scss" scoped>
