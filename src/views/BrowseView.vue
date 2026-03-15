@@ -5,7 +5,7 @@
       <p>All 84 radicals — filter by category or mastery level.</p>
     </div>
 
-    <!-- Filters -->
+    <!-- Sticky filter toolbar -->
     <div class="browse-filters">
       <!-- Category dropdown -->
       <div class="filter-select-wrap">
@@ -16,23 +16,28 @@
         </select>
       </div>
 
-      <div class="filter-sep" />
+      <!-- Mastery: dropdown on mobile, chips on desktop -->
+      <div class="filter-select-wrap filter-mastery-dd">
+        <select v-model="selectedMastery" class="filter-select">
+          <option v-for="m in masteryFilters" :key="m.id" :value="m.id">
+            {{ m.label }}
+          </option>
+        </select>
+      </div>
+
+      <div class="filter-sep filter-mastery-chips" />
 
       <button
         v-for="m in masteryFilters"
         :key="m.id"
-        class="filter-chip"
+        class="filter-chip filter-mastery-chips"
         :class="{ 'filter-chip--active': selectedMastery === m.id }"
         @click="selectedMastery = m.id"
       >
         {{ m.label }}
       </button>
 
-      <input
-        v-model="search"
-        class="browse-search"
-        placeholder="🔍 Search: 人, rén, or ren…"
-      />
+      <span class="browse-count">{{ filtered.length }} radicals</span>
     </div>
 
     <!-- Grid -->
@@ -58,6 +63,21 @@
     </div>
 
     <p v-if="!filtered.length" class="browse-empty">No radicals match your filters.</p>
+
+    <!-- Floating search bar -->
+    <teleport to="body">
+      <div class="float-search">
+        <span class="float-search__count">{{ filtered.length }}</span>
+        <input
+          v-model="search"
+          class="float-search__input"
+          placeholder="🔍  人 · rén · ren"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button v-if="search" class="float-search__clear" @click="search = ''">✕</button>
+      </div>
+    </teleport>
 
     <!-- Detail modal -->
     <transition name="fade">
@@ -137,6 +157,7 @@ function catColor(catId) { return CATEGORIES[catId]?.color ?? '#8b90a8' }
 
 .browse {
   gap: $s5;
+  padding-bottom: 100px; // space for floating search bar
 }
 
 .browse-filters {
@@ -144,6 +165,25 @@ function catColor(catId) { return CATEGORIES[catId]?.color ?? '#8b90a8' }
   flex-wrap: wrap;
   gap: $s2;
   align-items: center;
+  position: sticky;
+  top: 60px; // height of AppNav
+  z-index: 50;
+  background: rgba($bg-base, 0.92);
+  backdrop-filter: blur(16px);
+  padding: $s3 0;
+  margin: 0 (-$s6); // bleed to page edges
+  padding-left: $s6;
+  padding-right: $s6;
+  border-bottom: 1px solid $border;
+
+  // Mastery dropdown only visible on mobile
+  .filter-mastery-dd { display: none; }
+
+  @media (max-width: 600px) {
+    // Hide chips + separator, show dropdown instead
+    .filter-mastery-chips { display: none; }
+    .filter-mastery-dd    { display: inline-flex; }
+  }
 }
 
 .filter-select-wrap {
@@ -201,20 +241,11 @@ function catColor(catId) { return CATEGORIES[catId]?.color ?? '#8b90a8' }
   margin: 0 $s1;
 }
 
-.browse-search {
+.browse-count {
   margin-left: auto;
-  background: $bg-card;
-  border: 1px solid $border;
-  border-radius: $r-md;
-  padding: $s2 $s4;
-  color: $text-primary;
-  font-family: $font-ui;
-  font-size: 13px;
-  outline: none;
-  width: 240px;
-  transition: border-color 0.15s;
-  &:focus { border-color: $border-strong; }
-  &::placeholder { color: $text-muted; }
+  font-size: 12px;
+  color: $text-muted;
+  font-weight: 500;
 }
 
 .radical-grid {
@@ -323,5 +354,67 @@ function catColor(catId) { return CATEGORIES[catId]?.color ?? '#8b90a8' }
   &__logic  { font-size: 14px; color: $text-secondary; font-style: italic; text-align: center; line-height: 1.6; }
   &__stars  { }
   &__cat    { margin-top: $s2; }
+}
+</style>
+
+<!-- Global: float-search is teleported to <body> so it can't be scoped -->
+<style lang="scss">
+@use '../styles/main.scss' as *;
+
+.float-search {
+  position: fixed;
+  bottom: $s5;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 300;
+  display: flex;
+  align-items: center;
+  gap: $s3;
+  width: min(560px, calc(100vw - 32px));
+  background: rgba($bg-card, 0.75);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid $border-strong;
+  border-radius: 100px;
+  padding: $s3 $s4;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.04);
+
+  &__count {
+    flex-shrink: 0;
+    font-size: 12px;
+    font-weight: 700;
+    color: $text-muted;
+    background: $bg-surface;
+    border: 1px solid $border;
+    border-radius: 100px;
+    padding: 2px 10px;
+    min-width: 32px;
+    text-align: center;
+  }
+
+  &__input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    font-family: $font-ui;
+    font-size: 16px;
+    color: $text-primary;
+    caret-color: $structural;
+    &::placeholder { color: $text-muted; }
+  }
+
+  &__clear {
+    flex-shrink: 0;
+    background: none;
+    border: none;
+    color: $text-muted;
+    font-size: 14px;
+    cursor: pointer;
+    padding: 2px 4px;
+    border-radius: 50%;
+    transition: color 0.15s;
+    &:hover { color: $text-primary; }
+  }
 }
 </style>
