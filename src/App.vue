@@ -16,7 +16,7 @@ import AppNav from './components/AppNav.vue'
 </script>
 
 <style lang="scss">
-@import './styles/main.scss';
+@use './styles/main.scss';
 #app-shell {
   min-height: 100vh;
   display: flex;

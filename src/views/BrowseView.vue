@@ -1,6 +1,7 @@
 <template>
   <div class="page browse">
     <div class="page-header">
+      <div class="sec-label" style="margin-bottom: 12px">02 — Full catalog</div>
       <h1>Browse Radicals</h1>
       <p>All 84 radicals — filter by category or mastery level.</p>
     </div>
@@ -11,7 +12,7 @@
       <div class="filter-select-wrap">
         <select v-model="selectedCat" class="filter-select">
           <option v-for="opt in catFilters" :key="opt.id" :value="opt.id">
-            {{ opt.emoji }} {{ opt.label }}
+            {{ opt.label }}
           </option>
         </select>
       </div>
@@ -37,7 +38,7 @@
         {{ m.label }}
       </button>
 
-      <span class="browse-count">{{ filtered.length }} radicals</span>
+      <span class="browse-count mono">{{ filtered.length }} radicals</span>
     </div>
 
     <!-- Grid -->
@@ -46,18 +47,14 @@
         v-for="r in filtered"
         :key="r.id"
         class="radical-tile"
-        :style="{ '--cat': catColor(r.category) }"
         @click="selected = r"
       >
         <div v-if="r.alt" class="radical-tile__alt glyph">{{ r.alt }}</div>
         <div class="radical-tile__glyph glyph">{{ r.glyph }}</div>
-        <div class="radical-tile__pinyin">{{ r.pinyin }}</div>
+        <div class="radical-tile__pinyin mono">{{ r.pinyin }}</div>
         <div class="radical-tile__meaning">{{ r.meaning }}</div>
         <div class="stars radical-tile__stars">
           <span v-for="i in 3" :key="i" class="star" :class="{ filled: store.masteryOf(r.id) >= i }">★</span>
-        </div>
-        <div class="radical-tile__bar">
-          <div class="radical-tile__bar-fill" :style="{ width: (store.masteryOf(r.id) / 3 * 100) + '%' }" />
         </div>
       </div>
     </div>
@@ -71,7 +68,7 @@
         <input
           v-model="search"
           class="float-search__input"
-          placeholder="🔍  人 · rén · ren"
+          placeholder="人 · rén · ren"
           autocomplete="off"
           spellcheck="false"
         />
@@ -82,19 +79,17 @@
     <!-- Detail modal -->
     <transition name="fade">
       <div v-if="selected" class="modal-overlay" @click.self="selected = null">
-        <div class="modal" :style="{ '--cat': catColor(selected.category) }">
+        <div class="modal">
           <button class="modal__close btn btn--icon btn--ghost" @click="selected = null">✕</button>
           <div class="modal__glyph glyph">{{ selected.glyph }}</div>
-          <div v-if="selected.alt" class="modal__alt glyph">alt: {{ selected.alt }}</div>
+          <div v-if="selected.alt" class="modal__alt mono">alt · <span class="glyph">{{ selected.alt }}</span></div>
           <div class="modal__pinyin">{{ selected.pinyin }}</div>
           <div class="modal__meaning">{{ selected.meaning }}</div>
-          <p class="modal__logic">" {{ selected.logic }} "</p>
+          <p class="modal__logic">{{ selected.logic }}</p>
           <div class="stars modal__stars">
             <span v-for="i in 3" :key="i" class="star" :class="{ filled: store.masteryOf(selected.id) >= i }">★</span>
           </div>
-          <span class="badge modal__cat" :style="{ background: catColor(selected.category) + '22', color: catColor(selected.category) }">
-            {{ CATEGORIES[selected.category].emoji }} {{ CATEGORIES[selected.category].label }}
-          </span>
+          <span class="badge modal__cat">{{ CATEGORIES[selected.category].label }}</span>
         </div>
       </div>
     </transition>
@@ -109,14 +104,14 @@ import { CATEGORIES, RADICALS } from '../data/radicals.js'
 const store = useProgressStore()
 
 const catFilters = [
-  { id: 'all', emoji: '🌐', label: 'All', color: '#8b90a8' },
+  { id: 'all', label: 'All categories' },
   ...Object.values(CATEGORIES),
 ]
 const masteryFilters = [
   { id: 'all',      label: 'All' },
-  { id: 'unlearned',label: '⬜ New' },
-  { id: 'learning', label: '🌙 Learning' },
-  { id: 'mastered', label: '⭐ Mastered' },
+  { id: 'unlearned',label: 'New' },
+  { id: 'learning', label: 'Learning' },
+  { id: 'mastered', label: 'Mastered' },
 ]
 
 const selectedCat     = ref('all')
@@ -148,8 +143,6 @@ const filtered = computed(() => {
     return true
   })
 })
-
-function catColor(catId) { return CATEGORIES[catId]?.color ?? '#8b90a8' }
 </script>
 
 <style lang="scss" scoped>
@@ -168,13 +161,14 @@ function catColor(catId) { return CATEGORIES[catId]?.color ?? '#8b90a8' }
   position: sticky;
   top: 60px; // height of AppNav
   z-index: 50;
-  background: rgba($bg-base, 0.92);
-  backdrop-filter: blur(16px);
+  background: rgba($bg, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   padding: $s3 0;
   margin: 0 (-$s6); // bleed to page edges
   padding-left: $s6;
   padding-right: $s6;
-  border-bottom: 1px solid $border;
+  border-bottom: 1px solid $rule;
 
   // Mastery dropdown only visible on mobile
   .filter-mastery-dd { display: none; }
@@ -196,121 +190,103 @@ function catColor(catId) { return CATEGORIES[catId]?.color ?? '#8b90a8' }
     position: absolute;
     right: $s3;
     pointer-events: none;
-    color: $text-secondary;
-    font-size: 12px;
+    color: $ink-mute;
+    font-size: 11px;
   }
 }
 
 .filter-select {
   appearance: none;
   -webkit-appearance: none;
-  background: $bg-card;
-  border: 1px solid $border;
+  background: transparent;
+  border: 1px solid $rule-strong;
   border-radius: $r-md;
-  color: $text-primary;
-  font-family: $font-ui;
-  font-size: 14px;
-  font-weight: 500;
-  padding: $s2 $s7 $s2 $s4;
+  color: $ink;
+  @include mono-label;
+  font-size: 11px;
+  padding: $s2 $s7 $s2 $s3;
   cursor: pointer;
   outline: none;
   transition: border-color 0.15s;
 
-  &:hover  { border-color: $border-strong; }
-  &:focus  { border-color: $border-strong; }
+  &:hover  { border-color: $ink; }
+  &:focus  { border-color: $ink; }
 
-  option { background: $bg-surface; color: $text-primary; }
+  option { background: $bg; color: $ink; }
 }
 
 .filter-chip {
   @include btn-base;
-  font-size: 13px;
+  font-size: 11px;
   padding: $s1 $s3;
-  background: $bg-card;
-  color: $text-secondary;
-  border: 1px solid $border;
-  border-radius: 100px;
-  &:hover { color: $text-primary; background: $bg-card-hover; }
-  &--active { color: $text-primary; background: $bg-card-hover; }
+  border-radius: $r-md;
+  color: $ink-mute;
+
+  &:hover { color: $ink; background: $bg-deep; }
+  &--active { color: $red; border-color: $red; }
 }
 
 .filter-sep {
   width: 1px;
   height: 20px;
-  background: $border;
+  background: $rule-strong;
   margin: 0 $s1;
 }
 
 .browse-count {
   margin-left: auto;
-  font-size: 12px;
-  color: $text-muted;
-  font-weight: 500;
+  font-size: 11px;
 }
 
 .radical-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: $s3;
+  gap: 0;
+  border-top: 1px solid $rule;
+  border-left: 1px solid $rule;
 }
 
 .radical-tile {
-  background: $bg-card;
-  border: 1px solid $border;
-  border-radius: $r-md;
-  padding: $s4;
+  border-right: 1px solid $rule;
+  border-bottom: 1px solid $rule;
+  padding: $s5 $s4;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: $s1;
   cursor: pointer;
-  transition: all 0.18s;
+  transition: background 0.2s;
   position: relative;
-  height: 190px;
+  min-height: 170px;
   justify-content: center;
 
-  &:hover {
-    border-color: var(--cat);
-    background: $bg-card-hover;
-    transform: translateY(-2px);
-    box-shadow: 0 8px 24px rgba(0,0,0,0.3), 0 0 0 1px var(--cat);
-  }
+  &:hover { background: $bg-deep; }
 
-  &__glyph  { font-size: 64px; color: $text-primary; line-height: 1; }
+  &__glyph  { font-size: 56px; color: $ink; line-height: 1; }
 
   // Alt form sits in the top-right corner — never affects layout
   &__alt {
     position: absolute;
     top: $s2;
     right: $s3;
-    font-size: 22px;
-    color: $text-muted;
+    font-size: 20px;
+    color: $ink-mute;
     line-height: 1;
   }
 
-  &__pinyin { font-size: 16px; font-weight: 700; color: var(--cat); }
-  &__meaning { font-size: 14px; color: $text-secondary; text-align: center; }
-  &__stars  { margin-top: $s1; }
-
-  &__bar {
-    width: 100%;
-    height: 3px;
-    background: rgba(255,255,255,0.07);
-    border-radius: 100px;
-    overflow: hidden;
-    margin-top: $s1;
+  &__pinyin { margin-top: $s2; color: $red; font-size: 11px; text-transform: none; letter-spacing: 0.04em; }
+  &__meaning {
+    font-family: $font-serif;
+    font-size: 15px;
+    color: $ink-soft;
+    text-align: center;
   }
-  &__bar-fill {
-    height: 100%;
-    background: var(--cat);
-    border-radius: 100px;
-    transition: width 0.4s;
-  }
+  &__stars  { margin-top: $s2; }
 }
 
 .browse-empty {
   text-align: center;
-  color: $text-muted;
+  color: $ink-mute;
   padding: $s8;
 }
 
@@ -318,8 +294,8 @@ function catColor(catId) { return CATEGORIES[catId]?.color ?? '#8b90a8' }
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0,0,0,0.7);
-  backdrop-filter: blur(8px);
+  background: rgba($bg-dark, 0.55);
+  backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -328,32 +304,41 @@ function catColor(catId) { return CATEGORIES[catId]?.color ?? '#8b90a8' }
 }
 
 .modal {
-  background: $bg-card;
-  border: 1px solid rgba(255,255,255,0.12);
+  background: $bg;
+  border: 1px solid $rule-strong;
   border-radius: $r-xl;
-  padding: $s7 $s8;
+  padding: $s8;
   max-width: 400px;
   width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: $s4;
+  gap: $s3;
   position: relative;
-  box-shadow: 0 32px 80px rgba(0,0,0,0.6);
+  box-shadow: 0 32px 80px rgba($bg-dark, 0.35);
+
+  // hairline inner frame, like the flashcard
+  &::after { @include inner-frame(10px, $rule); }
 
   &__close {
     position: absolute;
     top: $s4;
     right: $s4;
+    z-index: 1;
   }
 
-  &__glyph  { font-size: 90px; color: var(--cat); filter: drop-shadow(0 0 24px var(--cat)); }
-  &__alt    { font-size: 20px; color: $text-muted; }
-  &__pinyin { font-size: 28px; font-weight: 800; color: var(--cat); }
-  &__meaning { font-size: 22px; font-weight: 700; }
-  &__logic  { font-size: 14px; color: $text-secondary; font-style: italic; text-align: center; line-height: 1.6; }
-  &__stars  { }
-  &__cat    { margin-top: $s2; }
+  &__glyph  { font-size: 96px; color: $ink; }
+  &__alt    { color: $ink-mute; .glyph { font-size: 18px; } }
+  &__pinyin {
+    font-family: $font-serif;
+    font-style: italic;
+    font-size: 30px;
+    color: $red;
+    margin-top: $s2;
+  }
+  &__meaning { font-family: $font-serif; font-size: 24px; color: $ink; }
+  &__logic  { font-size: 14px; color: $ink-soft; font-style: italic; text-align: center; line-height: 1.6; max-width: 300px; }
+  &__cat    { margin-top: $s3; color: $ink-soft; }
 }
 </style>
 
@@ -371,22 +356,22 @@ function catColor(catId) { return CATEGORIES[catId]?.color ?? '#8b90a8' }
   align-items: center;
   gap: $s3;
   width: min(560px, calc(100vw - 32px));
-  background: rgba($bg-card, 0.75);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid $border-strong;
-  border-radius: 100px;
+  background: rgba($bg, 0.88);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid $rule-strong;
+  border-radius: $r-md;
   padding: $s3 $s4;
-  box-shadow: 0 8px 40px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.04);
+  box-shadow: 0 12px 40px rgba($bg-dark, 0.18);
 
   &__count {
     flex-shrink: 0;
-    font-size: 12px;
-    font-weight: 700;
-    color: $text-muted;
-    background: $bg-surface;
-    border: 1px solid $border;
-    border-radius: 100px;
+    font-family: $font-mono;
+    font-size: 11px;
+    font-weight: 500;
+    color: $red;
+    border: 1px solid $rule-strong;
+    border-radius: $r-sm;
     padding: 2px 10px;
     min-width: 32px;
     text-align: center;
@@ -399,22 +384,21 @@ function catColor(catId) { return CATEGORIES[catId]?.color ?? '#8b90a8' }
     outline: none;
     font-family: $font-ui;
     font-size: 16px;
-    color: $text-primary;
-    caret-color: $structural;
-    &::placeholder { color: $text-muted; }
+    color: $ink;
+    caret-color: $red;
+    &::placeholder { color: $ink-mute; }
   }
 
   &__clear {
     flex-shrink: 0;
     background: none;
     border: none;
-    color: $text-muted;
+    color: $ink-mute;
     font-size: 14px;
     cursor: pointer;
     padding: 2px 4px;
-    border-radius: 50%;
     transition: color 0.15s;
-    &:hover { color: $text-primary; }
+    &:hover { color: $ink; }
   }
 }
 </style>

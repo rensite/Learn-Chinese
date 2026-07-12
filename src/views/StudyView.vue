@@ -1,23 +1,23 @@
 <template>
   <div class="page study">
     <!-- Header -->
-    <div class="page-header study-header">
+    <div class="study-header">
       <button class="btn btn--ghost btn--sm" @click="$router.back()">← Back</button>
       <div class="study-header__info">
-        <span class="study-header__cat" :style="{ color: cat.color }">{{ cat.emoji }} {{ cat.label }}</span>
-        <span class="study-header__progress">{{ idx + 1 }} / {{ deck.length }}</span>
+        <span class="study-header__cat mono">{{ cat.label }}</span>
+        <span class="study-header__progress mono">{{ String(idx + 1).padStart(2, '0') }} / {{ deck.length }}</span>
       </div>
     </div>
 
     <!-- Progress bar -->
     <div class="study-bar">
-      <div class="study-bar__fill" :style="{ width: ((idx + 1) / deck.length * 100) + '%', background: cat.color }" />
+      <div class="study-bar__fill" :style="{ width: ((idx + 1) / deck.length * 100) + '%' }" />
     </div>
 
     <!-- Done state -->
     <div v-if="done" class="done-card">
-      <div class="done-card__emoji">🎉</div>
-      <h2>Session complete!</h2>
+      <div class="done-card__seal seal">完</div>
+      <h2>Session complete</h2>
       <p>You reviewed <strong>{{ deck.length }}</strong> radicals.</p>
       <div class="done-card__actions">
         <button class="btn btn--primary" @click="restart">Study Again</button>
@@ -29,51 +29,54 @@
     <!-- Flashcard -->
     <div v-else class="card-area" @click="flip">
       <div class="flashcard" :class="{ flipped }">
-        <!-- Front -->
-        <div class="flashcard__face flashcard__front" :style="{ '--cat': cat.color }">
+        <!-- Front — paper -->
+        <div class="flashcard__face flashcard__front">
           <template v-if="cardReady">
             <div class="fc-glyph glyph">{{ card.glyph }}</div>
             <div v-if="card.alt" class="fc-alt-corner glyph">{{ card.alt }}</div>
-            <p class="fc-hint">tap to reveal →</p>
+            <p class="fc-hint mono">Tap to reveal →</p>
           </template>
         </div>
-        <!-- Back -->
-        <div class="flashcard__face flashcard__back" :style="{ '--cat': cat.color }">
+        <!-- Back — red panel -->
+        <div class="flashcard__face flashcard__back">
           <template v-if="cardReady">
             <div class="fc-glyph fc-glyph--sm glyph">{{ card.glyph }}</div>
-            <div v-if="card.alt" class="fc-alt-corner glyph">{{ card.alt }}</div>
+            <div v-if="card.alt" class="fc-alt-corner fc-alt-corner--gold glyph">{{ card.alt }}</div>
             <div class="fc-pinyin">{{ card.pinyin }}</div>
             <div class="fc-meaning">{{ card.meaning }}</div>
-            <div class="fc-logic">" {{ card.logic }} "</div>
-            <div class="stars">
+            <div class="fc-logic">{{ card.logic }}</div>
+            <div class="stars stars--gold">
               <span v-for="i in 3" :key="i" class="star" :class="{ filled: store.masteryOf(card.id) >= i }">★</span>
             </div>
           </template>
         </div>
       </div>
 
-      <p class="card-area__tip">{{ flipped ? 'Rate yourself, then move on' : 'Click card to reveal' }}</p>
+      <p class="card-area__tip mono">{{ flipped ? 'Rate yourself, then move on' : 'Click card to reveal' }}</p>
     </div>
 
     <!-- Rating buttons -->
     <transition name="fade">
       <div v-if="flipped && !done" class="rating-bar">
-        <button class="btn rating-btn rating-btn--again" @click="rate('again')">❌ Again</button>
-        <button class="btn rating-btn rating-btn--hard"  @click="rate('hard')">😐 Hard</button>
-        <button class="btn rating-btn rating-btn--easy"  @click="rate('easy')">✅ Easy</button>
+        <button class="btn rating-btn rating-btn--again" @click="rate('again')">Again</button>
+        <button class="btn rating-btn rating-btn--hard"  @click="rate('hard')">Hard</button>
+        <button class="btn rating-btn rating-btn--easy"  @click="rate('easy')">Easy</button>
       </div>
     </transition>
   </div>
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useProgressStore } from '../stores/progress.js'
 import { CATEGORIES, getByCategory } from '../data/radicals.js'
+import { useTelegram } from '../composables/useTelegram.js'
 
 const route    = useRoute()
+const router   = useRouter()
 const store    = useProgressStore()
+const { haptic, backButton } = useTelegram()
 const category = route.params.category
 const cat      = CATEGORIES[category]
 
@@ -87,25 +90,35 @@ const card = computed(() => deck[idx.value])
 const transitioning = ref(false)
 const cardReady     = ref(true)
 
+onMounted(() => {
+  backButton.show()
+  backButton.onClick(() => router.back())
+})
+onUnmounted(() => backButton.hide())
+
 function flip() {
   if (transitioning.value) return
+  haptic.tap()
   flipped.value = !flipped.value
 }
 
 function rate(rating) {
   store.rate(card.value.id, rating)
   store.updateStreak()
-  flipped.value    = false   // start flip-back
-  transitioning.value = true
-  cardReady.value  = false   // blank the content immediately
 
-  // At midpoint (~275ms) the card is edge-on: safe to swap content
+  if (rating === 'easy')  haptic.success()
+  else if (rating === 'again') haptic.error()
+  else haptic.warning()
+
+  flipped.value    = false
+  transitioning.value = true
+  cardReady.value  = false
+
   setTimeout(() => {
     if (idx.value < deck.length - 1) idx.value++
-    else { done.value = true; transitioning.value = false; return }
+    else { done.value = true; transitioning.value = false; haptic.heavy(); return }
   }, 275)
 
-  // After full flip-back: reveal new card content
   setTimeout(() => {
     cardReady.value     = true
     transitioning.value = false
@@ -131,20 +144,18 @@ function restart() {
   align-items: center;
   gap: $s4;
   width: 100%;
-  margin-bottom: 0;
 
   &__info { flex: 1; display: flex; justify-content: space-between; align-items: center; }
-  &__cat { font-weight: 700; font-size: 15px; }
-  &__progress { font-size: 13px; color: $text-muted; }
+  &__cat { color: $red; }
+  &__progress { color: $ink-mute; }
 }
 
 .study-bar {
   width: 100%;
-  height: 4px;
-  background: rgba(255,255,255,0.07);
-  border-radius: 100px;
+  height: 2px;
+  background: $rule;
   overflow: hidden;
-  &__fill { height: 100%; border-radius: 100px; transition: width 0.4s ease; }
+  &__fill { height: 100%; background: $red; transition: width 0.4s ease; }
 }
 
 // ── Flashcard 3-D flip ─────────────────────────────────────────
@@ -159,7 +170,7 @@ function restart() {
   justify-content: center;
   width: 100%;
 
-  &__tip { font-size: 12px; color: $text-muted; letter-spacing: 0.05em; }
+  &__tip { font-size: 11px; color: $ink-mute; }
 }
 
 .flashcard {
@@ -182,45 +193,72 @@ function restart() {
     align-items: center;
     justify-content: center;
     gap: $s3;
-    border: 1px solid rgba(255,255,255,0.1);
   }
 
+  // Front — paper with a hairline double frame
   &__front {
-    background: linear-gradient(145deg, $bg-card, $bg-surface);
-    box-shadow: 0 0 60px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.06);
+    background: $cream;
+    border: 1px solid $rule-strong;
+
+    &::after { @include inner-frame(10px, $rule); }
   }
 
+  // Back — red panel with gold frame
   &__back {
     transform: rotateY(180deg);
-    background: linear-gradient(145deg, rgba(var(--cat-rgb, 91, 141, 238), 0.12), $bg-card);
-    border-color: rgba(255,255,255,0.12);
-    box-shadow: 0 0 60px rgba(0,0,0,0.5);
+    @include red-panel;
     padding: $s6;
+
+    &::after { @include inner-frame(10px); }
   }
 }
 
 .fc-glyph {
-  font-size: 112px;
-  line-height: 1;
-  color: $text-primary;
-  &--sm { font-size: 60px; opacity: 0.6; }
+  font-size: 120px;
+  color: $ink;
+  &--sm { font-size: 56px; color: rgba($gold-soft, 0.55); }
 }
 
 .fc-alt-corner {
   position: absolute;
   top: $s4;
   right: $s5;
-  font-size: 40px;
-  color: $text-muted;
+  font-size: 36px;
+  color: $ink-mute;
   line-height: 1;
-  opacity: 0.85;
+
+  &--gold { color: rgba($gold-soft, 0.5); }
 }
 
-.fc-hint { font-size: 12px; color: $text-muted; letter-spacing: 0.05em; }
+.fc-hint { font-size: 11px; color: $ink-mute; }
 
-.fc-pinyin  { font-size: 38px; font-weight: 800; color: var(--cat); letter-spacing: 0.05em; }
-.fc-meaning { font-size: 26px; font-weight: 700; }
-.fc-logic   { font-size: 15px; color: $text-secondary; text-align: center; font-style: italic; max-width: 320px; line-height: 1.5; }
+.fc-pinyin {
+  font-family: $font-serif;
+  font-style: italic;
+  font-size: 40px;
+  color: $gold;
+  letter-spacing: 0.02em;
+}
+
+.fc-meaning {
+  font-family: $font-serif;
+  font-size: 26px;
+  color: $gold-soft;
+}
+
+.fc-logic {
+  font-size: 14px;
+  color: rgba($gold-soft, 0.75);
+  text-align: center;
+  font-style: italic;
+  max-width: 340px;
+  line-height: 1.55;
+}
+
+.stars--gold .star {
+  color: rgba($gold-soft, 0.3);
+  &.filled { color: $gold; }
+}
 
 // ── Done ──────────────────────────────────────────────────────
 .done-card {
@@ -231,9 +269,9 @@ function restart() {
   text-align: center;
   padding: $s8;
 
-  &__emoji { font-size: 64px; }
-  h2 { font-size: 28px; font-weight: 800; }
-  p  { color: $text-secondary; }
+  &__seal { width: 64px; height: 64px; font-size: 30px; }
+  h2 { @include serif-display; font-size: 34px; }
+  p  { color: $ink-soft; }
 
   &__actions { display: flex; gap: $s3; flex-wrap: wrap; justify-content: center; }
 }
@@ -248,27 +286,22 @@ function restart() {
 
 .rating-btn {
   flex: 1;
-  font-size: 15px;
   padding: $s4;
-  border-radius: $r-md;
 
   &--again {
-    background: rgba($error, 0.15);
     color: $error;
-    border-color: rgba($error, 0.3);
-    &:hover { background: rgba($error, 0.25); }
+    border-color: rgba($error, 0.4);
+    &:hover { background: rgba($error, 0.07); border-color: $error; }
   }
   &--hard {
-    background: rgba($warn, 0.12);
     color: $warn;
-    border-color: rgba($warn, 0.25);
-    &:hover { background: rgba($warn, 0.22); }
+    border-color: rgba($warn, 0.4);
+    &:hover { background: rgba($warn, 0.08); border-color: $warn; }
   }
   &--easy {
-    background: rgba($success, 0.12);
     color: $success;
-    border-color: rgba($success, 0.25);
-    &:hover { background: rgba($success, 0.22); }
+    border-color: rgba($success, 0.4);
+    &:hover { background: rgba($success, 0.08); border-color: $success; }
   }
 }
 </style>

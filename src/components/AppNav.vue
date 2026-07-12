@@ -1,18 +1,18 @@
 <template>
   <nav class="app-nav">
     <router-link to="/" class="nav-brand">
-      <span class="nav-brand__glyph glyph">字</span>
+      <span class="seal">字</span>
       <span class="nav-brand__name">RadicalIQ</span>
     </router-link>
 
     <div class="nav-links">
-      <router-link to="/"       class="nav-link" exact-active-class="nav-link--active">🏠 Home</router-link>
-      <router-link to="/browse" class="nav-link" active-class="nav-link--active">🔍 Browse</router-link>
+      <router-link to="/"       class="nav-link" exact-active-class="nav-link--active">Home</router-link>
+      <router-link to="/browse" class="nav-link" active-class="nav-link--active">Browse</router-link>
     </div>
 
     <div class="nav-stats">
-      <span class="nav-stat">🔥 {{ store.streak }}</span>
-      <span class="nav-stat">⭐ {{ store.overallProgress }}%</span>
+      <span class="nav-stat">Streak {{ store.streak }}</span>
+      <span class="nav-stat nav-stat--pct">{{ store.overallProgress }}%</span>
     </div>
   </nav>
 </template>
@@ -31,9 +31,10 @@ const store = useProgressStore()
   gap: $s6;
   padding: 0 $s6;
   height: 60px;
-  background: rgba($bg-surface, 0.95);
-  backdrop-filter: blur(20px);
-  border-bottom: 1px solid $border;
+  background: rgba($bg, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid $rule;
   position: sticky;
   top: 0;
   z-index: 100;
@@ -46,54 +47,47 @@ const store = useProgressStore()
   text-decoration: none;
   flex-shrink: 0;
 
-  &__glyph {
-    font-size: 28px;
-    background: linear-gradient(135deg, $structural, $abstract);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
-
   &__name {
-    font-size: 18px;
-    font-weight: 800;
-    letter-spacing: -0.03em;
-    color: $text-primary;
+    font-family: $font-serif;
+    font-size: 19px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    color: $ink;
   }
 }
 
 .nav-links {
   display: flex;
-  gap: $s2;
+  gap: $s4;
   flex: 1;
 }
 
 .nav-link {
-  padding: $s2 $s4;
-  border-radius: $r-sm;
+  @include mono-label;
+  padding: $s2 0;
   text-decoration: none;
-  font-size: 14px;
-  font-weight: 500;
-  color: $text-secondary;
+  color: $ink-mute;
+  border-bottom: 1px solid transparent;
   transition: all 0.15s;
 
-  &:hover { color: $text-primary; background: $bg-card; }
-  &--active { color: $text-primary; background: $bg-card; }
+  &:hover { color: $ink; }
+  &--active { color: $red; border-bottom-color: $red; }
 }
 
 .nav-stats {
   display: flex;
-  gap: $s3;
+  gap: $s4;
   margin-left: auto;
+
+  @media (max-width: 480px) {
+    .nav-stat:not(.nav-stat--pct) { display: none; }
+  }
 }
 
 .nav-stat {
-  font-size: 13px;
-  font-weight: 600;
-  color: $text-secondary;
-  background: $bg-card;
-  padding: $s1 $s3;
-  border-radius: 100px;
-  border: 1px solid $border;
+  @include mono-label;
+  color: $ink-mute;
+
+  &--pct { color: $red; }
 }
 </style>

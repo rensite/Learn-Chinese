@@ -4,7 +4,7 @@
     <circle
       :cx="cx" :cy="cy" :r="radius"
       fill="none"
-      stroke="rgba(255,255,255,0.07)"
+      stroke="rgba(26,22,19,0.1)"
       :stroke-width="stroke"
     />
     <!-- Fill -->
@@ -21,8 +21,8 @@
     />
     <defs>
       <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-        <stop offset="0%"   stop-color="#5b8dee" />
-        <stop offset="100%" stop-color="#a78bfa" />
+        <stop offset="0%"   stop-color="#A8201A" />
+        <stop offset="100%" stop-color="#E8B84B" />
       </linearGradient>
     </defs>
   </svg>

@@ -1,53 +1,77 @@
+// ═══════════════════════════════════════════════════════════════
+//  RadicalIQ — editorial "Chinese cinema" design system
+//  Paper, ink, cinnabar red, gold. Fraunces / Inter / JetBrains Mono.
+// ═══════════════════════════════════════════════════════════════
+
 // ── TOKENS ────────────────────────────────────────────────────
-$bg-base:        #0d0f14;
-$bg-surface:     #151820;
-$bg-card:        #1c1f2a;
-$bg-card-hover:  #232739;
-$border:         rgba(255,255,255,0.08);
-$border-strong:  rgba(255,255,255,0.16);
+$bg:        #F6F1E7;   // paper
+$bg-deep:   #EDE3D0;   // aged paper (hover / alt sections)
+$bg-dark:   #1C1410;   // dark ink panels
 
-$text-primary:   #f0f2ff;
-$text-secondary: #8b90a8;
-$text-muted:     #555a70;
+$ink:       #1A1613;
+$ink-soft:  #4A4239;
+$ink-mute:  #8A7F70;
 
-// Category palette
-$human:      #f5a623;
-$nature:     #4caf7d;
-$structural: #5b8dee;
-$tools:      #e07b54;
-$abstract:   #a78bfa;
+$red:       #A8201A;   // cinnabar accent
+$red-deep:  #7A130F;
+$gold:      #E8B84B;
+$gold-soft: #F6E8C3;
+$cream:     #F2EDE4;
 
-// Feedback
-$success: #4ade80;
-$error:   #f87171;
-$warn:    #fbbf24;
+$rule:        rgba(26, 22, 19, 0.10);   // hairline dividers
+$rule-strong: rgba(26, 22, 19, 0.25);
+
+// Feedback (muted, editorial)
+$success: #3E7C4F;   // jade
+$error:   #A8201A;   // cinnabar doubles as "wrong"
+$warn:    #B07D2B;   // dim gold
 
 // Spacing scale
 $s1: 4px;  $s2: 8px;  $s3: 12px;  $s4: 16px;
 $s5: 20px; $s6: 24px; $s7: 32px;  $s8: 48px;
 
-// Radius
-$r-sm: 8px; $r-md: 14px; $r-lg: 20px; $r-xl: 28px;
+// Radius — editorial style is square; keep a whisper of rounding
+$r-sm: 2px; $r-md: 3px; $r-lg: 4px; $r-xl: 6px;
 
 // Type
 $font-ui:    'Inter', system-ui, sans-serif;
+$font-serif: 'Fraunces', Georgia, serif;
+$font-mono:  'JetBrains Mono', ui-monospace, monospace;
 $font-glyph: 'Noto Serif SC', 'Noto Sans SC', serif;
+$font-brush: 'Ma Shan Zheng', 'Noto Serif SC', serif;
 
 // ── MIXINS ────────────────────────────────────────────────────
-@mixin glass($alpha: 0.5) {
-  background: rgba(28, 31, 42, $alpha);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid $border;
+@mixin serif-display {
+  font-family: $font-serif;
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  font-variation-settings: 'SOFT' 100, 'WONK' 0;
 }
 
-@mixin card-hover {
-  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
-  &:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 12px 40px rgba(0,0,0,0.4);
-    background: $bg-card-hover;
-  }
+@mixin mono-label {
+  font-family: $font-mono;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+// Red panel with gold text — the hero / quote treatment
+@mixin red-panel {
+  background: radial-gradient(120% 100% at 80% 0%, #B8261E 0%, $red 42%, $red-deep 100%);
+  color: $gold-soft;
+  position: relative;
+  overflow: hidden;
+}
+
+// Thin inner border frame, inset from the panel edge
+@mixin inner-frame($inset: 12px, $color: rgba(243, 230, 195, 0.25)) {
+  content: '';
+  position: absolute;
+  inset: $inset;
+  border: 1px solid $color;
+  pointer-events: none;
 }
 
 @mixin btn-base {
@@ -57,33 +81,33 @@ $font-glyph: 'Noto Serif SC', 'Noto Sans SC', serif;
   gap: $s2;
   padding: $s3 $s5;
   border-radius: $r-md;
-  border: none;
+  border: 1px solid $rule-strong;
   cursor: pointer;
-  font-family: $font-ui;
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  font-family: $font-mono;
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
   transition: all 0.18s ease;
   user-select: none;
+  background: transparent;
+  color: $ink;
 }
 
 @mixin cat-color($cat) {
-  @if $cat == human      { --cat-color: #{$human}; }
-  @if $cat == nature     { --cat-color: #{$nature}; }
-  @if $cat == structural { --cat-color: #{$structural}; }
-  @if $cat == tools      { --cat-color: #{$tools}; }
-  @if $cat == abstract   { --cat-color: #{$abstract}; }
+  // Editorial palette is monochrome + red; kept for API compat
+  --cat-color: #{$red};
 }
 
 // ── RESET & BASE ─────────────────────────────────────────────
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-html { font-size: 18px; scroll-behavior: smooth; }
+html { font-size: 17px; scroll-behavior: smooth; }
 
 body {
   font-family: $font-ui;
-  background: $bg-base;
-  color: $text-primary;
+  background: $bg;
+  color: $ink;
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
@@ -95,10 +119,12 @@ body {
   flex-direction: column;
 }
 
+::selection { background: rgba($red, 0.15); }
+
 // ── SCROLLBAR ─────────────────────────────────────────────────
 ::-webkit-scrollbar { width: 6px; }
-::-webkit-scrollbar-track { background: $bg-base; }
-::-webkit-scrollbar-thumb { background: $border-strong; border-radius: 3px; }
+::-webkit-scrollbar-track { background: $bg; }
+::-webkit-scrollbar-thumb { background: $rule-strong; border-radius: 3px; }
 
 // ── UTILITY CLASSES ───────────────────────────────────────────
 .glyph {
@@ -106,44 +132,67 @@ body {
   line-height: 1;
 }
 
+.mono {
+  @include mono-label;
+  color: $ink-mute;
+}
+
+// Numbered section label:  01 — CATEGORIES
+.sec-label {
+  @include mono-label;
+  color: $red;
+  display: flex;
+  align-items: center;
+  gap: $s2;
+}
+
+// Gold square seal with a glyph inside (the 龍 chip from the reference)
+.seal {
+  display: inline-grid;
+  place-items: center;
+  width: 2.2em;
+  height: 2.2em;
+  background: $gold;
+  color: $red-deep;
+  font-family: $font-glyph;
+  font-size: 0.95rem;
+  border-radius: 3px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
 .btn {
   @include btn-base;
-  background: $bg-card;
-  color: $text-primary;
-  border: 1px solid $border;
-  &:hover { background: $bg-card-hover; border-color: $border-strong; }
+  &:hover { background: $bg-deep; border-color: $ink; }
   &:active { transform: scale(0.97); }
 
   &--primary {
-    background: $structural;
-    color: #fff;
-    border-color: transparent;
-    box-shadow: 0 4px 20px rgba($structural, 0.35);
-    &:hover { background: lighten($structural, 8%); box-shadow: 0 6px 28px rgba($structural, 0.45); }
+    background: $red;
+    color: $gold-soft;
+    border-color: $red;
+    &:hover { background: $red-deep; border-color: $red-deep; }
   }
 
   &--ghost {
-    background: transparent;
-    border-color: $border;
-    color: $text-secondary;
-    &:hover { color: $text-primary; border-color: $border-strong; background: $bg-card; }
+    border-color: transparent;
+    color: $ink-mute;
+    &:hover { color: $ink; border-color: $rule-strong; background: transparent; }
   }
 
   &--danger {
-    background: rgba($error, 0.15);
-    color: $error;
-    border-color: rgba($error, 0.3);
-    &:hover { background: rgba($error, 0.25); }
+    color: $red;
+    border-color: rgba($red, 0.35);
+    &:hover { background: rgba($red, 0.07); border-color: $red; }
   }
 
-  &--sm { padding: $s2 $s3; font-size: 12px; border-radius: $r-sm; }
-  &--lg { padding: $s4 $s7; font-size: 16px; border-radius: $r-md; }
-  &--icon { padding: $s2; border-radius: 50%; width: 36px; height: 36px; }
+  &--sm { padding: $s2 $s3; font-size: 11px; }
+  &--lg { padding: $s4 $s7; font-size: 13px; }
+  &--icon { padding: $s2; width: 34px; height: 34px; border-radius: $r-md; }
 }
 
 .card {
-  background: $bg-card;
-  border: 1px solid $border;
+  background: $bg;
+  border: 1px solid $rule;
   border-radius: $r-lg;
   padding: $s6;
 }
@@ -151,23 +200,22 @@ body {
 .badge {
   display: inline-flex;
   align-items: center;
-  padding: 2px $s3;
-  border-radius: 100px;
+  padding: 3px $s3;
+  border: 1px solid $rule-strong;
+  border-radius: $r-sm;
+  @include mono-label;
   font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 
-// Stars
+// Stars — mastery markers
 .stars {
   display: flex;
   gap: 3px;
   .star {
     font-size: 12px;
-    color: $text-muted;
+    color: $rule-strong;
     transition: color 0.2s;
-    &.filled { color: $warn; }
+    &.filled { color: $red; }
   }
 }
 
@@ -189,14 +237,13 @@ body {
 .page-header {
   margin-bottom: $s7;
   h1 {
-    font-size: clamp(22px, 4vw, 32px);
-    font-weight: 800;
-    letter-spacing: -0.03em;
-    color: $text-primary;
+    @include serif-display;
+    font-size: clamp(32px, 6vw, 52px);
+    color: $ink;
   }
   p {
-    margin-top: $s2;
-    color: $text-secondary;
+    margin-top: $s3;
+    color: $ink-soft;
     font-size: 15px;
   }
 }

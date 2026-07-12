@@ -1,105 +1,116 @@
 <template>
-  <div class="cat-card" :class="`cat-card--${cat.id}`" :style="{ '--cat': cat.color }">
-    <div class="cat-card__header">
-      <span class="cat-card__emoji">{{ cat.emoji }}</span>
-      <div class="cat-card__meta">
-        <h3 class="cat-card__name">{{ cat.label }}</h3>
-        <span class="cat-card__count">{{ count }} radicals</span>
+  <div class="cat-row">
+    <span class="cat-row__num mono">{{ String(index).padStart(2, '0') }}</span>
+
+    <span class="cat-row__glyph glyph">{{ glyphFor(cat.id) }}</span>
+
+    <div class="cat-row__meta">
+      <h3 class="cat-row__name">{{ cat.label }}</h3>
+      <span class="cat-row__count mono">{{ count }} radicals · {{ progress }}%</span>
+      <div class="cat-row__bar">
+        <div class="cat-row__bar-fill" :style="{ width: progress + '%' }" />
       </div>
-      <span class="cat-card__pct">{{ progress }}%</span>
     </div>
 
-    <div class="cat-card__bar">
-      <div class="cat-card__bar-fill" :style="{ width: progress + '%' }" />
-    </div>
-
-    <div class="cat-card__actions">
-      <button class="btn btn--sm cat-card__btn-study" @click="$emit('study')">
-        📖 Flashcards
-      </button>
-      <button class="btn btn--sm cat-card__btn-quiz" @click="$emit('quiz')">
-        🎯 Quiz
-      </button>
+    <div class="cat-row__actions">
+      <button class="cat-row__link" @click="$emit('study')">Study →</button>
+      <button class="cat-row__link" @click="$emit('quiz')">Quiz →</button>
     </div>
   </div>
 </template>
 
 <script setup>
-defineProps({ cat: Object, progress: Number, count: Number })
+defineProps({ cat: Object, progress: Number, count: Number, index: Number })
 defineEmits(['study', 'quiz'])
+
+const GLYPHS = {
+  human:      '人',
+  nature:     '水',
+  structural: '宀',
+  tools:      '刀',
+  abstract:   '心',
+}
+function glyphFor(id) { return GLYPHS[id] ?? '字' }
 </script>
 
 <style lang="scss" scoped>
 @use '../styles/main.scss' as *;
 
-.cat-card {
-  background: $bg-card;
-  border: 1px solid $border;
-  border-radius: $r-lg;
-  padding: $s5;
-  @include card-hover;
-  cursor: default;
+.cat-row {
+  display: grid;
+  grid-template-columns: 34px 56px 1fr auto;
+  align-items: center;
+  gap: $s4;
+  padding: $s5 $s2;
+  border-bottom: 1px solid $rule;
+  transition: background 0.25s;
 
-  &__header {
-    display: flex;
-    align-items: center;
-    gap: $s3;
-    margin-bottom: $s4;
+  &:hover { background: $bg-deep; }
+
+  @media (max-width: 600px) {
+    grid-template-columns: 28px 44px 1fr;
+    row-gap: $s3;
   }
 
-  &__emoji { font-size: 28px; flex-shrink: 0; }
+  &__num { color: $ink-mute; }
 
-  &__meta { flex: 1; min-width: 0; }
+  &__glyph {
+    font-size: 40px;
+    color: $ink;
+
+    @media (max-width: 600px) { font-size: 32px; }
+  }
+
+  &__meta { min-width: 0; }
 
   &__name {
-    font-size: 15px;
-    font-weight: 700;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    font-family: $font-serif;
+    font-weight: 400;
+    font-size: 20px;
+    letter-spacing: -0.02em;
+    color: $ink;
   }
 
-  &__count { font-size: 12px; color: $text-muted; }
-
-  &__pct {
-    font-size: 20px;
-    font-weight: 800;
-    color: var(--cat);
-    flex-shrink: 0;
+  &__count {
+    display: block;
+    margin-top: 3px;
+    color: $ink-mute;
+    font-size: 11px;
   }
 
   &__bar {
-    height: 5px;
-    background: rgba(255,255,255,0.07);
-    border-radius: 100px;
+    margin-top: $s2;
+    height: 2px;
+    background: $rule;
     overflow: hidden;
-    margin-bottom: $s4;
+    max-width: 320px;
   }
 
   &__bar-fill {
     height: 100%;
-    background: var(--cat);
-    border-radius: 100px;
+    background: $red;
     transition: width 0.6s ease;
-    box-shadow: 0 0 8px var(--cat);
   }
 
   &__actions {
     display: flex;
-    gap: $s2;
+    gap: $s4;
+
+    @media (max-width: 600px) {
+      grid-column: 2 / -1;
+    }
   }
 
-  &__btn-study {
-    flex: 1;
-    background: rgba(var(--cat-rgb, 255,255,255), 0.1);
-    border-color: rgba(255,255,255,0.1);
-    color: var(--cat);
-    &:hover { background: rgba(255,255,255,0.12); }
-  }
+  &__link {
+    @include mono-label;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: $red;
+    padding: $s2 0;
+    transition: color 0.15s;
 
-  &__btn-quiz {
-    flex: 1;
-    &:hover { background: $bg-card-hover; }
+    &:hover { color: $red-deep; text-decoration: underline; text-underline-offset: 3px; }
   }
 }
 </style>
