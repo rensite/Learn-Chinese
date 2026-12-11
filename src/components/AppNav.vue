@@ -1,13 +1,15 @@
 <template>
   <nav class="app-nav">
-    <router-link to="/" class="nav-brand">
+    <button class="nav-brand" @click="scrollTop">
       <span class="seal">字</span>
       <span class="nav-brand__name">RadicalIQ</span>
-    </router-link>
+    </button>
 
     <div class="nav-links">
-      <router-link to="/"       class="nav-link" exact-active-class="nav-link--active">Home</router-link>
-      <router-link to="/browse" class="nav-link" active-class="nav-link--active">Browse</router-link>
+      <button class="nav-link" @click="scrollTo('sec-try')">Learn</button>
+      <button class="nav-link" @click="scrollTo('sec-numbers')">Numbers</button>
+      <button class="nav-link" @click="scrollTo('sec-catalog')">Catalog</button>
+      <button class="nav-link" @click="openMethod()">Method</button>
     </div>
 
     <div class="nav-stats">
@@ -19,7 +21,22 @@
 
 <script setup>
 import { useProgressStore } from '../stores/progress.js'
+import { useMethodPanel } from '../composables/useMethodPanel.js'
+import { useSession } from '../composables/useSession.js'
+
 const store = useProgressStore()
+const { open: openMethod } = useMethodPanel()
+const session = useSession()
+
+function scrollTo(id) {
+  session.close() // if a session overlay is open, return to the page first
+  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+function scrollTop() {
+  session.close()
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
 </script>
 
 <style lang="scss" scoped>
@@ -44,7 +61,10 @@ const store = useProgressStore()
   display: flex;
   align-items: center;
   gap: $s3;
-  text-decoration: none;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
   flex-shrink: 0;
 
   &__name {
@@ -65,13 +85,14 @@ const store = useProgressStore()
 .nav-link {
   @include mono-label;
   padding: $s2 0;
-  text-decoration: none;
-  color: $ink-mute;
+  background: none;
+  border: none;
   border-bottom: 1px solid transparent;
+  cursor: pointer;
+  color: $ink-mute;
   transition: all 0.15s;
 
-  &:hover { color: $ink; }
-  &--active { color: $red; border-bottom-color: $red; }
+  &:hover { color: $red; }
 }
 
 .nav-stats {

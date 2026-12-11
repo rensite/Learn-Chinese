@@ -1,8 +1,8 @@
 <template>
-  <div class="page study">
+  <div class="session study">
     <!-- Header -->
     <div class="study-header">
-      <button class="btn btn--ghost btn--sm" @click="$router.back()">← Back</button>
+      <button class="btn btn--ghost btn--sm" @click="close()">✕ Close</button>
       <div class="study-header__info">
         <span class="study-header__cat mono">{{ cat.label }}</span>
         <span class="study-header__progress mono">{{ String(idx + 1).padStart(2, '0') }} / {{ deck.length }}</span>
@@ -21,8 +21,8 @@
       <p>You reviewed <strong>{{ deck.length }}</strong> radicals.</p>
       <div class="done-card__actions">
         <button class="btn btn--primary" @click="restart">Study Again</button>
-        <button class="btn" @click="$router.push({ name: 'quiz', params: { category } })">Take Quiz</button>
-        <button class="btn btn--ghost" @click="$router.push('/')">Home</button>
+        <button class="btn" @click="switchTo('quiz')">Take Quiz</button>
+        <button class="btn btn--ghost" @click="close()">Back to page</button>
       </div>
     </div>
 
@@ -42,57 +42,72 @@
           <template v-if="cardReady">
             <div class="fc-glyph fc-glyph--sm glyph">{{ card.glyph }}</div>
             <div v-if="card.alt" class="fc-alt-corner fc-alt-corner--gold glyph">{{ card.alt }}</div>
+            <div class="fc-image">{{ card.image }}</div>
             <div class="fc-pinyin">{{ card.pinyin }}</div>
             <div class="fc-meaning">{{ card.meaning }}</div>
             <div class="fc-logic">{{ card.logic }}</div>
-            <div class="stars stars--gold">
-              <span v-for="i in 3" :key="i" class="star" :class="{ filled: store.masteryOf(card.id) >= i }">★</span>
-            </div>
           </template>
         </div>
       </div>
 
-      <p class="card-area__tip mono">{{ flipped ? 'Rate yourself, then move on' : 'Click card to reveal' }}</p>
+      <p class="card-area__tip mono">{{ flipped ? 'Take a moment, then move on' : 'Click card to reveal' }}</p>
     </div>
 
-    <!-- Rating buttons -->
+    <!-- Advance -->
     <transition name="fade">
-      <div v-if="flipped && !done" class="rating-bar">
-        <button class="btn rating-btn rating-btn--again" @click="rate('again')">Again</button>
-        <button class="btn rating-btn rating-btn--hard"  @click="rate('hard')">Hard</button>
-        <button class="btn rating-btn rating-btn--easy"  @click="rate('easy')">Easy</button>
+      <div v-if="flipped && !done" class="next-bar">
+        <button class="btn btn--primary next-btn" @click="advance">
+          {{ idx < deck.length - 1 ? 'Next card →' : 'Finish' }}
+        </button>
       </div>
     </transition>
+
+    <button class="why-chip mono" @click="openMethod('03')">Why recall first? · 03 →</button>
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
 import { useProgressStore } from '../stores/progress.js'
 import { CATEGORIES, getByCategory } from '../data/radicals.js'
 import { useTelegram } from '../composables/useTelegram.js'
+import { useMethodPanel } from '../composables/useMethodPanel.js'
+import { useSession } from '../composables/useSession.js'
 
-const route    = useRoute()
-const router   = useRouter()
-const store    = useProgressStore()
+const props = defineProps({ category: { type: String, required: true } })
+
+const store = useProgressStore()
 const { haptic, backButton } = useTelegram()
-const category = route.params.category
-const cat      = CATEGORIES[category]
+const { open: openMethod } = useMethodPanel()
+const { close, switchTo } = useSession()
 
-const deck  = getByCategory(category)
+const cat = CATEGORIES[props.category]
+
+// Interleaving: shuffle the deck so cards aren't learned in a fixed order.
+// Fixed order lets each card cue the next, building a fragile serial chain;
+// shuffling forces independent retrieval (a desirable difficulty).
+function shuffle(arr) {
+  const a = [...arr]
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[a[i], a[j]] = [a[j], a[i]]
+  }
+  return a
+}
+
+const deck  = ref(shuffle(getByCategory(props.category)))
 const idx   = ref(0)
 const done  = ref(false)
 const flipped = ref(false)
 
-const card = computed(() => deck[idx.value])
+const card = computed(() => deck.value[idx.value])
 
 const transitioning = ref(false)
 const cardReady     = ref(true)
 
 onMounted(() => {
   backButton.show()
-  backButton.onClick(() => router.back())
+  backButton.onClick(close)
 })
 onUnmounted(() => backButton.hide())
 
@@ -102,20 +117,17 @@ function flip() {
   flipped.value = !flipped.value
 }
 
-function rate(rating) {
-  store.rate(card.value.id, rating)
+function advance() {
+  store.markReviewed(card.value.id)
   store.updateStreak()
-
-  if (rating === 'easy')  haptic.success()
-  else if (rating === 'again') haptic.error()
-  else haptic.warning()
+  haptic.tap()
 
   flipped.value    = false
   transitioning.value = true
   cardReady.value  = false
 
   setTimeout(() => {
-    if (idx.value < deck.length - 1) idx.value++
+    if (idx.value < deck.value.length - 1) idx.value++
     else { done.value = true; transitioning.value = false; haptic.heavy(); return }
   }, 275)
 
@@ -126,6 +138,7 @@ function rate(rating) {
 }
 
 function restart() {
+  deck.value = shuffle(deck.value)   // reshuffle so the reorder isn't memorised
   idx.value = 0; done.value = false
   flipped.value = false; transitioning.value = false; cardReady.value = true
 }
@@ -216,7 +229,18 @@ function restart() {
 .fc-glyph {
   font-size: 120px;
   color: $ink;
-  &--sm { font-size: 56px; color: rgba($gold-soft, 0.55); }
+  &--sm { font-size: 44px; color: rgba($gold-soft, 0.55); }
+}
+
+// The vivid image anchor — a corner accent at the reveal moment, not body text
+.fc-image {
+  position: absolute;
+  top: $s4;
+  left: $s5;
+  font-size: 26px;
+  line-height: 1;
+  opacity: 0.9;
+  transform: rotate(-9deg);
 }
 
 .fc-alt-corner {
@@ -255,11 +279,6 @@ function restart() {
   line-height: 1.55;
 }
 
-.stars--gold .star {
-  color: rgba($gold-soft, 0.3);
-  &.filled { color: $gold; }
-}
-
 // ── Done ──────────────────────────────────────────────────────
 .done-card {
   display: flex;
@@ -276,32 +295,28 @@ function restart() {
   &__actions { display: flex; gap: $s3; flex-wrap: wrap; justify-content: center; }
 }
 
-// ── Rating bar ────────────────────────────────────────────────
-.rating-bar {
+// ── Advance ───────────────────────────────────────────────────
+.next-bar {
   display: flex;
-  gap: $s3;
+  justify-content: center;
   width: 100%;
   max-width: 480px;
 }
 
-.rating-btn {
-  flex: 1;
-  padding: $s4;
+.next-btn {
+  min-width: 200px;
+  padding: $s4 $s7;
+}
 
-  &--again {
-    color: $error;
-    border-color: rgba($error, 0.4);
-    &:hover { background: rgba($error, 0.07); border-color: $error; }
-  }
-  &--hard {
-    color: $warn;
-    border-color: rgba($warn, 0.4);
-    &:hover { background: rgba($warn, 0.08); border-color: $warn; }
-  }
-  &--easy {
-    color: $success;
-    border-color: rgba($success, 0.4);
-    &:hover { background: rgba($success, 0.08); border-color: $success; }
-  }
+.why-chip {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 10px;
+  color: $ink-mute;
+  padding: $s2 0;
+  transition: color 0.15s;
+
+  &:hover { color: $red; }
 }
 </style>

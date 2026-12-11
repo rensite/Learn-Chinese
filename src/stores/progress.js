@@ -45,21 +45,14 @@ export const useProgressStore = defineStore('progress', {
   },
 
   actions: {
-    rate(id, rating) {
-      // rating: 'again' | 'hard' | 'easy'
+    // Flashcards are review-only: reveal, then move on. No self-scored mastery.
+    // Mastery is earned through the quiz (an objective signal), never by
+    // self-rating (which is biased by the fluency illusion).
+    markReviewed(id) {
       const info = this.radicals[id]
       if (!info) return
-      if (rating === 'again') {
-        info.mastery = Math.max(0, info.mastery - 1)
-      } else if (rating === 'hard') {
-        // stay
-      } else if (rating === 'easy') {
-        info.mastery = Math.min(3, info.mastery + 1)
-      }
       info.lastSeen = Date.now()
       info.seenCount++
-      this.sessionStats.total++
-      if (rating === 'easy') this.sessionStats.correct++
     },
 
     markQuizAnswer(id, correct) {

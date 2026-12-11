@@ -1,7 +1,7 @@
 <template>
-  <div class="page quiz">
+  <div class="session quiz">
     <div class="quiz-header">
-      <button class="btn btn--ghost btn--sm" @click="$router.back()">← Back</button>
+      <button class="btn btn--ghost btn--sm" @click="close()">✕ Close</button>
       <div class="quiz-header__info">
         <span class="quiz-header__cat mono">{{ cat.label }}</span>
         <span class="quiz-header__score mono">{{ correct }} / {{ total }}</span>
@@ -19,8 +19,8 @@
       <p>You scored <strong>{{ correct }} / {{ deck.length }}</strong> ({{ Math.round(correct/deck.length*100) }}%)</p>
       <div class="done-card__actions">
         <button class="btn btn--primary" @click="restart">Play Again</button>
-        <button class="btn" @click="$router.push({ name: 'study', params: { category } })">Review Cards</button>
-        <button class="btn btn--ghost" @click="$router.push('/')">Home</button>
+        <button class="btn" @click="switchTo('study')">Review Cards</button>
+        <button class="btn btn--ghost" @click="close()">Back to page</button>
       </div>
     </div>
 
@@ -47,35 +47,41 @@
 
       <transition name="fade">
         <div v-if="answered" class="quiz-feedback" :class="lastCorrect ? 'quiz-feedback--ok' : 'quiz-feedback--err'">
+          <span class="quiz-feedback__img">{{ current.image }}</span>
           <strong>{{ lastCorrect ? 'Correct' : 'Wrong' }}</strong>
-          {{ lastCorrect ? '' : `— it was: ${current.meaning} (${current.pinyin})` }}
+          {{ lastCorrect ? `— ${current.meaning}` : `— it was: ${current.meaning} (${current.pinyin})` }}
           <button class="btn btn--sm" @click="next" style="margin-left:auto">
             {{ total < deck.length ? 'Next →' : 'Finish' }}
           </button>
         </div>
       </transition>
+
+      <button class="why-chip mono" @click="openMethod('04')">How mastery is earned · 04 →</button>
     </div>
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
 import { useProgressStore } from '../stores/progress.js'
 import { CATEGORIES, RADICALS, getByCategory } from '../data/radicals.js'
 import { useTelegram } from '../composables/useTelegram.js'
+import { useMethodPanel } from '../composables/useMethodPanel.js'
+import { useSession } from '../composables/useSession.js'
 
-const route    = useRoute()
-const router   = useRouter()
-const store    = useProgressStore()
+const props = defineProps({ category: { type: String, required: true } })
+
+const store = useProgressStore()
 const { haptic, backButton } = useTelegram()
-const category = route.params.category
-const cat      = CATEGORIES[category]
-const deck     = [...getByCategory(category)].sort(() => Math.random() - 0.5)
+const { open: openMethod } = useMethodPanel()
+const { close, switchTo } = useSession()
+
+const cat  = CATEGORIES[props.category]
+const deck = [...getByCategory(props.category)].sort(() => Math.random() - 0.5)
 
 onMounted(() => {
   backButton.show()
-  backButton.onClick(() => router.back())
+  backButton.onClick(close)
 })
 onUnmounted(() => backButton.hide())
 
@@ -172,6 +178,7 @@ const scoreTitle = computed(() => {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: $s6;
   width: 100%;
 }
@@ -255,9 +262,22 @@ const scoreTitle = computed(() => {
   font-size: 14px;
 
   strong { font-family: $font-mono; text-transform: uppercase; letter-spacing: 0.08em; font-size: 12px; }
+  &__img { font-size: 22px; line-height: 1; flex-shrink: 0; transform: rotate(-9deg); }
 
   &--ok  { border: 1px solid rgba($success, 0.4); color: $success; background: rgba($success, 0.06); }
   &--err { border: 1px solid rgba($error, 0.4);   color: $error;   background: rgba($error, 0.05); }
+}
+
+.why-chip {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 10px;
+  color: $ink-mute;
+  padding: $s2 0;
+  transition: color 0.15s;
+
+  &:hover { color: $red; }
 }
 
 .done-card {

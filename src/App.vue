@@ -2,17 +2,18 @@
   <div id="app-shell">
     <AppNav />
     <main>
-      <router-view v-slot="{ Component }">
-        <transition name="fade" mode="out-in">
-          <component :is="Component" />
-        </transition>
-      </router-view>
+      <ArticleView />
     </main>
+    <SessionOverlay />
+    <MethodPanel />
   </div>
 </template>
 
 <script setup>
 import AppNav from './components/AppNav.vue'
+import ArticleView from './views/ArticleView.vue'
+import SessionOverlay from './components/SessionOverlay.vue'
+import MethodPanel from './components/MethodPanel.vue'
 </script>
 
 <style lang="scss">

@@ -1,11 +1,5 @@
 <template>
-  <div class="page browse">
-    <div class="page-header">
-      <div class="sec-label" style="margin-bottom: 12px">02 — Full catalog</div>
-      <h1>Browse Radicals</h1>
-      <p>All 84 radicals — filter by category or mastery level.</p>
-    </div>
-
+  <div class="catalog">
     <!-- Sticky filter toolbar -->
     <div class="browse-filters">
       <!-- Category dropdown -->
@@ -38,7 +32,19 @@
         {{ m.label }}
       </button>
 
-      <span class="browse-count mono">{{ filtered.length }} radicals</span>
+      <!-- Inline search -->
+      <div class="filter-search">
+        <input
+          v-model="search"
+          class="filter-search__input"
+          placeholder="人 · rén · ren"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button v-if="search" class="filter-search__clear" @click="search = ''">✕</button>
+      </div>
+
+      <span class="browse-count mono">{{ filtered.length }}</span>
     </div>
 
     <!-- Grid -->
@@ -53,28 +59,10 @@
         <div class="radical-tile__glyph glyph">{{ r.glyph }}</div>
         <div class="radical-tile__pinyin mono">{{ r.pinyin }}</div>
         <div class="radical-tile__meaning">{{ r.meaning }}</div>
-        <div class="stars radical-tile__stars">
-          <span v-for="i in 3" :key="i" class="star" :class="{ filled: store.masteryOf(r.id) >= i }">★</span>
-        </div>
       </div>
     </div>
 
     <p v-if="!filtered.length" class="browse-empty">No radicals match your filters.</p>
-
-    <!-- Floating search bar -->
-    <teleport to="body">
-      <div class="float-search">
-        <span class="float-search__count">{{ filtered.length }}</span>
-        <input
-          v-model="search"
-          class="float-search__input"
-          placeholder="人 · rén · ren"
-          autocomplete="off"
-          spellcheck="false"
-        />
-        <button v-if="search" class="float-search__clear" @click="search = ''">✕</button>
-      </div>
-    </teleport>
 
     <!-- Detail modal -->
     <transition name="fade">
@@ -83,12 +71,10 @@
           <button class="modal__close btn btn--icon btn--ghost" @click="selected = null">✕</button>
           <div class="modal__glyph glyph">{{ selected.glyph }}</div>
           <div v-if="selected.alt" class="modal__alt mono">alt · <span class="glyph">{{ selected.alt }}</span></div>
+          <div class="modal__image">{{ selected.image }}</div>
           <div class="modal__pinyin">{{ selected.pinyin }}</div>
           <div class="modal__meaning">{{ selected.meaning }}</div>
           <p class="modal__logic">{{ selected.logic }}</p>
-          <div class="stars modal__stars">
-            <span v-for="i in 3" :key="i" class="star" :class="{ filled: store.masteryOf(selected.id) >= i }">★</span>
-          </div>
           <span class="badge modal__cat">{{ CATEGORIES[selected.category].label }}</span>
         </div>
       </div>
@@ -148,9 +134,10 @@ const filtered = computed(() => {
 <style lang="scss" scoped>
 @use '../styles/main.scss' as *;
 
-.browse {
+.catalog {
+  display: flex;
+  flex-direction: column;
   gap: $s5;
-  padding-bottom: 100px; // space for floating search bar
 }
 
 .browse-filters {
@@ -165,9 +152,6 @@ const filtered = computed(() => {
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   padding: $s3 0;
-  margin: 0 (-$s6); // bleed to page edges
-  padding-left: $s6;
-  padding-right: $s6;
   border-bottom: 1px solid $rule;
 
   // Mastery dropdown only visible on mobile
@@ -233,9 +217,49 @@ const filtered = computed(() => {
   margin: 0 $s1;
 }
 
+.filter-search {
+  display: flex;
+  align-items: center;
+  gap: $s1;
+  flex: 1;
+  min-width: 140px;
+  border: 1px solid $rule-strong;
+  border-radius: $r-md;
+  padding: $s2 $s3;
+  margin-left: $s2;
+
+  &:focus-within { border-color: $ink; }
+
+  &__input {
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    border: none;
+    outline: none;
+    font-family: $font-ui;
+    font-size: 14px;
+    color: $ink;
+    caret-color: $red;
+    &::placeholder { color: $ink-mute; }
+  }
+
+  &__clear {
+    background: none;
+    border: none;
+    color: $ink-mute;
+    font-size: 12px;
+    cursor: pointer;
+    padding: 0 2px;
+    transition: color 0.15s;
+    &:hover { color: $ink; }
+  }
+}
+
 .browse-count {
-  margin-left: auto;
   font-size: 11px;
+  color: $red;
+  min-width: 24px;
+  text-align: right;
 }
 
 .radical-grid {
@@ -281,7 +305,6 @@ const filtered = computed(() => {
     color: $ink-soft;
     text-align: center;
   }
-  &__stars  { margin-top: $s2; }
 }
 
 .browse-empty {
@@ -329,6 +352,7 @@ const filtered = computed(() => {
 
   &__glyph  { font-size: 96px; color: $ink; }
   &__alt    { color: $ink-mute; .glyph { font-size: 18px; } }
+  &__image  { position: absolute; top: $s5; left: $s5; font-size: 28px; line-height: 1; opacity: 0.9; transform: rotate(-9deg); }
   &__pinyin {
     font-family: $font-serif;
     font-style: italic;
@@ -339,66 +363,5 @@ const filtered = computed(() => {
   &__meaning { font-family: $font-serif; font-size: 24px; color: $ink; }
   &__logic  { font-size: 14px; color: $ink-soft; font-style: italic; text-align: center; line-height: 1.6; max-width: 300px; }
   &__cat    { margin-top: $s3; color: $ink-soft; }
-}
-</style>
-
-<!-- Global: float-search is teleported to <body> so it can't be scoped -->
-<style lang="scss">
-@use '../styles/main.scss' as *;
-
-.float-search {
-  position: fixed;
-  bottom: $s5;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 300;
-  display: flex;
-  align-items: center;
-  gap: $s3;
-  width: min(560px, calc(100vw - 32px));
-  background: rgba($bg, 0.88);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid $rule-strong;
-  border-radius: $r-md;
-  padding: $s3 $s4;
-  box-shadow: 0 12px 40px rgba($bg-dark, 0.18);
-
-  &__count {
-    flex-shrink: 0;
-    font-family: $font-mono;
-    font-size: 11px;
-    font-weight: 500;
-    color: $red;
-    border: 1px solid $rule-strong;
-    border-radius: $r-sm;
-    padding: 2px 10px;
-    min-width: 32px;
-    text-align: center;
-  }
-
-  &__input {
-    flex: 1;
-    background: transparent;
-    border: none;
-    outline: none;
-    font-family: $font-ui;
-    font-size: 16px;
-    color: $ink;
-    caret-color: $red;
-    &::placeholder { color: $ink-mute; }
-  }
-
-  &__clear {
-    flex-shrink: 0;
-    background: none;
-    border: none;
-    color: $ink-mute;
-    font-size: 14px;
-    cursor: pointer;
-    padding: 2px 4px;
-    transition: color 0.15s;
-    &:hover { color: $ink; }
-  }
 }
 </style>
